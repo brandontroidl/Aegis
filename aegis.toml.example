@@ -1,0 +1,185 @@
+# ==========================================================================
+# Aegis — Abuse detection / monitoring services configuration
+# ==========================================================================
+# Copyright (c) Cathexis Development
+# Version: 1.0.0
+#
+# Aegis is a consumer of the Noesis framework. It reuses Noesis's core
+# [server] / [uplink] / [services] / [ircv3] config shape verbatim, then
+# adds its own [modules.*] section for the abuse/monitoring layer.
+#
+# Required before first run:
+#   1. [server] — name, numeric, description
+#   2. [uplink] — host, port, password (must match Cathexis Connect block)
+#   3. [uplink] — hmac_key (must match link password if hmac=yes)
+# ==========================================================================
+
+debug = false
+
+[server]
+name              = "aegis.example.net"
+numeric           = 43            # must differ from Noesis's numeric
+description       = "Abuse Detection and Monitoring"
+max_clients       = 64
+db_encryption_key = ""
+
+[uplink]
+host     = "irc.example.net"
+port     = 4400
+password = "CHANGEME-LINK-PASSWORD"
+
+tls             = true
+tls_cert        = ""
+tls_key         = ""
+tls_ca          = ""
+tls_skip_verify = false
+
+# Must match the Cathexis Connect block configured for Aegis.
+hmac_key        = "CHANGEME-LINK-PASSWORD"
+hmac_scheme     = "cathexis-s2s-hmac-v1"
+hmac_key_derive = "hmac-sha256"
+
+[services]
+prefix = "!"
+
+[services.privileges]
+owners      = ["admin"]
+admins      = []
+opers       = []
+chan_admins = []
+helpers     = []
+
+[services.flood]
+max_per_second = 5
+max_burst      = 10
+cooldown_secs  = 30
+
+[ircv3]
+enable_tags             = true
+enable_bot_mode         = true
+enable_chathistory      = false
+max_history_per_channel = 10000
+
+# --- Aegis modules ---
+
+[modules.moo]
+enabled        = true
+nick           = "Moo"
+ident          = "moo"
+gecos          = "Network Monitor"
+oper_channels  = ["#opers"]
+admin_channels = ["#admin"]
+staff_channels = ["#staff"]
+spam_channels  = ["#opers"]
+flood_channels = ["#opers"]
+split_channels = ["#opers"]
+log_channels   = ["#opers"]
+kline_channels = ["#opers"]
+database       = "data/moo.db"
+
+[modules.dnsbl]
+enabled         = false
+cache_ttl_secs  = 3600
+cache_database  = "data/dnsbl-cache.db"
+alert_channel   = "#opers"
+warn_threshold  = 1
+gline_threshold = 3
+gline_duration  = 3600
+gline_reason    = "Listed in DNSBL"
+
+[[modules.dnsbl.zones]]
+zone        = "dnsbl.example.net"
+weight      = 3
+description = "Cerberus (self-hosted)"
+mask        = 127
+
+[modules.proxyscan]
+enabled         = false
+scan_socks4     = true
+scan_socks5     = true
+scan_http       = true
+socks4_ports    = [1080, 4480]
+socks5_ports    = [1080]
+http_ports      = [80, 3128, 8080, 8118]
+target_host     = "irc.example.net"
+target_port     = 6667
+timeout_secs    = 10
+max_concurrent  = 20
+gline_duration  = 86400
+gline_reason    = "Open proxy"
+dronebl_enabled = false
+dronebl_key     = ""
+cache_ttl_secs  = 86400
+cache_database  = "data/proxyscan-cache.db"
+alert_channel   = "#opers"
+
+[modules.mxbl]
+enabled             = false
+alert_channel       = "#opers"
+blacklisted_domains = []
+
+[modules.osflood]
+enabled       = true
+threshold     = 30
+window_secs   = 60
+alert_channel = "#opers"
+
+[modules.track]
+enabled         = false
+channel         = "#track"
+track_nick      = true
+track_join      = true
+track_part      = true
+track_kick      = true
+track_new       = true
+track_quit      = true
+track_auth      = true
+track_chanmode  = true
+track_umode     = false
+show_bursts     = false
+
+[modules.antiidle]
+enabled             = false
+channels            = []
+idle_threshold_secs = 1800
+kick_threshold_secs = 3600
+check_interval_secs = 300
+
+[modules.chanlog]
+enabled  = false
+log_dir  = "data/chanlogs"
+channels = []
+
+[modules.watch]
+enabled       = false
+alert_channel = "#opers"
+database      = "data/watch.db"
+
+[modules.webhooks]
+enabled         = false
+listen_addr     = "127.0.0.1:9090"
+gitlab_secret   = ""
+grafana_secret  = ""
+commit_channel  = "#commits"
+grafana_channel = "#alerts"
+
+[modules.vote]
+enabled         = false
+default_minutes = 5
+max_concurrent  = 10
+
+[modules.tickets]
+enabled       = false
+nick          = "Tickets"
+ident         = "tickets"
+gecos         = "Support Ticket Service"
+alert_channel = "#opers"
+database      = "data/tickets.db"
+
+[modules.wiki]
+enabled  = false
+nick     = "Wiki"
+ident    = "wiki"
+gecos    = "Wikipedia Lookup"
+endpoint = "https://en.wikipedia.org/w/api.php"
+site_url = "https://en.wikipedia.org/wiki/"
